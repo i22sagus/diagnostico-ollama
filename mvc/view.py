@@ -1,5 +1,3 @@
-# view.py
-
 from PyQt6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
                              QCheckBox, QLabel, QComboBox, QSpinBox, 
                              QPushButton, QGroupBox, QRadioButton, QDialog, 
@@ -91,7 +89,7 @@ class VentanaPDFs(QDialog):
         self.tabla.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         layout.addWidget(self.tabla)
 
-        # Botones de gestión [cite: 61, 62, 63, 64]
+        # Botones de gestión
         btn_layout = QHBoxLayout()
         self.btn_anadir = QPushButton("Añadir PDFs")
         self.btn_eliminar = QPushButton("Eliminar Seleccionados")
@@ -230,6 +228,12 @@ class VistaPrincipal(QMainWindow):
         btn_layout.addWidget(self.btn_web_sources)
         
         main_layout.addLayout(btn_layout)
+
+        # --- 5. BARRA DE ESTADO (NUEVA INCORPORACIÓN PARA LA IA) ---
+        self.lbl_estado = QLabel("Estado: Listo para diagnosticar.")
+        self.lbl_estado.setStyleSheet("color: gray; font-style: italic;")
+        self.lbl_estado.setAlignment(Qt.AlignmentFlag.AlignRight)
+        main_layout.addWidget(self.lbl_estado)
 
     def obtener_datos_interfaz(self):
         """Lee el estado actual de la interfaz para pasarlo al controlador."""

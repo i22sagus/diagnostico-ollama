@@ -1,7 +1,6 @@
-# model.py
-
 import json
 import os
+import ollama # Importación del motor local de IA
 
 class ModeloDiagnostico:
     def __init__(self, config_path="config_dominio.json"):
@@ -21,7 +20,7 @@ class ModeloDiagnostico:
         
         # --- Estado de Gestión de Conocimiento ---
         self.modo_conocimiento = "Local"  # Puede ser "Local" o "Web" 
-        self.modelo_llm = "Ollama (Llama 3)" # Preparado para tu integración futura
+        self.modelo_llm = "llama3"        # Nombre exacto del modelo en Ollama
         self.pdfs_locales = []            # Lista de dicts con metadatos de PDFs 
         self.fuentes_web = []             # Lista de fuentes consultadas 
 
@@ -62,3 +61,56 @@ class ModeloDiagnostico:
         self.diagnostico_final = diagnostico
         self.confianza_diagnostico = confianza
         self.justificacion = justificacion
+
+# --- NUEVO MÉTODO: Integración con Ollama ---
+    def ejecutar_diagnostico_ia(self):
+        """Construye el prompt con los datos actuales y consulta a Ollama."""
+        
+        # 1. Crear diccionarios de traducción (ID -> Texto legible)
+        desc_sintomas = {s["id"]: s["descripcion"] for s in self.sintomas_disponibles}
+        
+        etiquetas_obs = {}
+        for obs in self.obs_categoricos_disponibles:
+            etiquetas_obs[obs["id"]] = obs["etiqueta"]
+        for obs in self.obs_cuantitativos_disponibles:
+            etiquetas_obs[obs["id"]] = obs["etiqueta"]
+
+        # 2. Traducir las selecciones del usuario a texto real
+        sintomas_traducidos = [desc_sintomas.get(sid, sid) for sid in self.sintomas_seleccionados]
+        texto_sintomas = ", ".join(sintomas_traducidos) if sintomas_traducidos else "Ninguno reportado"
+        
+        # Formateamos los observables uno por línea para mayor claridad
+        obs_traducidos = [f"{etiquetas_obs.get(k, k)}: {v}" for k, v in self.observables_valores.items()]
+        texto_observables = "\n        - ".join(obs_traducidos) if obs_traducidos else "Ninguno reportado"
+        
+        # 3. Diseñamos el Prompt para el LLM
+        prompt = f"""
+        Actúa como un experto en diagnóstico para el dominio: {self.dominio}.
+        La entidad a diagnosticar es: {self.entidad}.
+        
+        A continuación te presento los datos recogidos:
+        - Síntomas presentados: {texto_sintomas}
+        - Observables medidos: 
+        - {texto_observables}
+        
+        Por favor, analiza estos datos y devuelve un diagnóstico final, el nivel de confianza (Alto/Medio/Bajo) y una breve justificación de tu razonamiento.
+        """
+        
+        try:
+            # Llamada al motor local de Ollama
+            respuesta_bruta = ollama.generate(model=self.modelo_llm, prompt=prompt)
+            texto_respuesta = respuesta_bruta['response']
+            
+            # Guardamos TODO lo que ha dicho la IA en la justificación
+            self.justificacion = texto_respuesta
+            
+            # En el diagnóstico final ponemos un resumen para la ventanita pequeña
+            self.diagnostico_final = "Análisis completado. Por favor, abre la justificación para leer el informe detallado de la IA."
+            self.confianza_diagnostico = "Alta (Generada por LLM)"
+            
+            return True, "Diagnóstico generado correctamente."
+        except Exception as e:
+            error_msg = f"Fallo al conectar con Ollama. Asegúrate de tener el servidor encendido. Detalle: {str(e)}"
+            self.diagnostico_final = "Error de conexión."
+            self.justificacion = error_msg
+            return False, error_msg

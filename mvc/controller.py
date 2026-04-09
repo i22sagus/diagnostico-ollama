@@ -1,14 +1,38 @@
 import os
 from PyQt6.QtWidgets import QFileDialog, QMessageBox
+from PyQt6.QtCore import QThread, pyqtSignal
+
+# =================================================================
+# NUEVO: HILO SECUNDARIO PARA LA IA
+# =================================================================
+class TrabajadorIA(QThread):
+    """
+    Este es el 'ayudante' que se va al fondo a esperar a Ollama.
+    Al heredar de QThread, no bloquea la interfaz gráfica principal.
+    """
+    # Creamos una señal para avisar a la interfaz cuando terminemos
+    terminado = pyqtSignal(bool, str)
+
+    def __init__(self, modelo):
+        super().__init__()
+        self.modelo = modelo
+
+    def run(self):
+        # Esta función se ejecuta en un procesador paralelo
+        exito, mensaje = self.modelo.ejecutar_diagnostico_ia()
+        # Avisamos al Hilo Principal enviando los resultados
+        self.terminado.emit(exito, mensaje)
+
 
 class ControladorDiagnostico:
     def __init__(self, modelo, vista):
         self.modelo = modelo
         self.vista = vista
+        self.trabajador_ia = None # Guardamos la referencia al hilo
 
         # Conectar botones de la vista principal a los métodos del controlador
         self.vista.btn_evaluar.clicked.connect(self.evaluar_hipotesis)
-        self.vista.btn_diagnosticar.clicked.connect(self.generar_diagnostico)
+        self.vista.btn_diagnosticar.clicked.connect(self.iniciar_diagnostico_ia)
         self.vista.btn_justificacion.clicked.connect(self.mostrar_justificacion)
         self.vista.btn_pdfs.clicked.connect(self.gestionar_pdfs)
         self.vista.btn_web_sources.clicked.connect(self.mostrar_fuentes_web)
@@ -19,110 +43,58 @@ class ControladorDiagnostico:
         self.vista.dialogo_pdfs.btn_vaciar.clicked.connect(self.vaciar_pdfs)
 
     # =================================================================
-    # SIMULADOR LLM (STUB) - PREPARADO PARA OLLAMA A FUTURO
+    # INTEGRACIÓN CON OLLAMA (CONCURRENTE)
     # =================================================================
-    def consultar_llm_stub(self, accion):
-        """
-        Stub dinámico: Cambia el diagnóstico según la entrada del usuario.
-        A futuro, aquí integrarás la petición HTTP a la API de Ollama.
-        """
-        # 1. Leer estado actual
+    def iniciar_diagnostico_ia(self):
+        """Prepara la interfaz y lanza el hilo secundario."""
         sintomas, observables, modo = self.vista.obtener_datos_interfaz()
         self.modelo.actualizar_entrada_usuario(sintomas, observables)
 
-        # Validación básica
         if not sintomas:
-            QMessageBox.warning(self.vista, "Aviso", "Por favor, selecciona al menos un síntoma.")
-            return False
+            QMessageBox.warning(self.vista, "Aviso", "Por favor, selecciona al menos un síntoma antes de consultar a la IA.")
+            return
 
-        # --- LÓGICA DINÁMICA DEL STUB ---
-        # Extraemos valores clave de los observables (usando los IDs del JSON)
-        temp_gpu = observables.get("oq1", 40) # Temp GPU (por defecto 40)
-        ram_gb = observables.get("oq3", 16)   # RAM (por defecto 16)
-        tipo_disco = observables.get("oc5", "SSD NVMe M.2") # Tipo de almacenamiento
+        # 1. Avisamos visualmente y bloqueamos el botón para no duplicar peticiones
+        self.vista.lbl_estado.setText("Estado: Consultando a la IA local (puede tardar varios minutos)...")
+        self.vista.btn_diagnosticar.setEnabled(False)
+        self.vista.btn_evaluar.setEnabled(False)
 
-        # Variables para almacenar el resultado generado por defecto
-        diag_text = "La configuración gráfica es demasiado exigente para el hardware actual."
-        confianza = "Media (60%)"
-        just_text = f"Síntomas observados: {', '.join(sintomas)}. Se recomienda bajar la calidad general o activar tecnologías de escalado."
+        # 2. Creamos el trabajador, lo conectamos a la función final y lo arrancamos
+        self.trabajador_ia = TrabajadorIA(self.modelo)
+        self.trabajador_ia.terminado.connect(self.finalizar_diagnostico_ia)
+        self.trabajador_ia.start()
 
-        # Regla 1: Falta de RAM
-        if "s1" in sintomas and ram_gb < 16:
-            diag_text = "Cuello de botella por RAM insuficiente."
-            confianza = "Alta (90%)"
-            just_text = f"El sistema solo cuenta con {ram_gb}GB de RAM. Los juegos modernos suelen requerir 16GB, provocando bajos FPS al usar el archivo de paginación del disco duro."
-            
-        # Regla 2: Thermal Throttling (Sobrecalentamiento)
-        elif ("s2" in sintomas or "s3" in sintomas) and temp_gpu > 85:
-            diag_text = "Thermal Throttling (Sobrecalentamiento) en la tarjeta gráfica."
-            confianza = "Muy Alta (95%)"
-            just_text = f"La temperatura de la GPU es crítica ({temp_gpu}°C). Para evitar daños, la tarjeta reduce drásticamente sus frecuencias de reloj, lo que explica el stuttering y las caídas de FPS."
+    def finalizar_diagnostico_ia(self, exito, mensaje):
+        """Esta función la llama el TrabajadorIA cuando termina su trabajo."""
+        # Restaurar el estado visual de la ventana
+        self.vista.lbl_estado.setText("Estado: Listo para diagnosticar.")
+        self.vista.btn_diagnosticar.setEnabled(True)
+        self.vista.btn_evaluar.setEnabled(True)
 
-        # Regla 3: Disco Duro Lento
-        elif ("s4" in sintomas or "s2" in sintomas) and "HDD" in tipo_disco:
-            diag_text = "Cuello de botella severo por almacenamiento lento (HDD)."
-            confianza = "Alta (85%)"
-            just_text = "El uso de un disco mecánico (HDD) impide cargar los recursos del juego lo suficientemente rápido. Esto causa tirones (stuttering) y texturas que tardan en cargar (popping)."
-            
-        # Regla 4: Inestabilidad / Crashes
-        elif "s5" in sintomas:
-            diag_text = "Inestabilidad crítica del sistema (Crashes)."
-            confianza = "Baja (40%)"
-            just_text = "Los cierres al escritorio apuntan a un problema mayor: drivers gráficos corruptos, inestabilidad en el overclock de la GPU, o una fuente de alimentación insuficiente."
-
-        # 3. Asignación de Respuestas según la acción solicitada
-        if accion == "hipotesis":
-            prob_temp = "95%" if temp_gpu > 85 else "15%"
-            prob_ram = "90%" if ram_gb < 16 else "10%"
-            prob_hdd = "85%" if "HDD" in tipo_disco else "5%"
-            
-            self.modelo.hipotesis = [
-                {"nombre": "Thermal Throttling GPU/CPU", "probabilidad": prob_temp, "estado": "Posible" if temp_gpu > 85 else "Descartada"},
-                {"nombre": "Cuello de botella Memoria RAM", "probabilidad": prob_ram, "estado": "Posible" if ram_gb < 16 else "Descartada"},
-                {"nombre": "Almacenamiento demasiado lento", "probabilidad": prob_hdd, "estado": "Posible" if "HDD" in tipo_disco else "Descartada"},
-                {"nombre": "Configuración gráfica excesiva", "probabilidad": "60%", "estado": "Posible"}
-            ]
-            
-        elif accion == "diagnostico":
-            self.modelo.diagnostico_final = diag_text
-            self.modelo.confianza_diagnostico = confianza
-            
-            evidencias = "Documentación en PDFs locales" if modo == "Local" else "PDFs locales y Foros de hardware (Web)"
-            self.modelo.justificacion = f"{just_text}\n\nFuentes de evidencia: {evidencias}."
-            
-            if modo == "Web":
-                self.modelo.fuentes_web = [
-                    {"titulo": "Foro: Solución a Stuttering y Popping", "url": "https://foro.ejemplo.com/stuttering", "fecha": "2026-03-18"},
-                    {"titulo": "Impacto de un SSD en Gaming", "url": "https://hardware.ejemplo.com/ssd-vs-hdd", "fecha": "2026-03-15"}
-                ]
-            else:
-                self.modelo.fuentes_web = []
-
-        return True
-
-    # =================================================================
-    # ACCIONES DE LOS BOTONES PRINCIPALES
-    # =================================================================
-    def evaluar_hipotesis(self):
-        if self.consultar_llm_stub("hipotesis"):
-            self.vista.dialogo_hipotesis.actualizar_datos(self.modelo.hipotesis)
-            self.vista.dialogo_hipotesis.exec()
-
-    def generar_diagnostico(self):
-        if self.consultar_llm_stub("diagnostico"):
+        # Mostrar resultados
+        if exito:
             self.vista.dialogo_diagnostico.actualizar_datos(self.modelo.diagnostico_final, self.modelo.confianza_diagnostico)
             self.vista.dialogo_diagnostico.exec()
+        else:
+            QMessageBox.critical(self.vista, "Error de IA", mensaje)
+
+    # =================================================================
+    # RESTO DE FUNCIONES
+    # =================================================================
+    def evaluar_hipotesis(self):
+        self.modelo.hipotesis = [
+            {"nombre": "Análisis inteligente centralizado", "probabilidad": "Gestionado por Ollama", "estado": "En proceso"},
+            {"nombre": "Evaluación de métricas de Hardware", "probabilidad": "Alta", "estado": "Delegado a la IA"}
+        ]
+        self.vista.dialogo_hipotesis.actualizar_datos(self.modelo.hipotesis)
+        self.vista.dialogo_hipotesis.exec()
 
     def mostrar_justificacion(self):
         if not self.modelo.justificacion:
-            QMessageBox.information(self.vista, "Info", "Primero debes generar un diagnóstico.")
+            QMessageBox.information(self.vista, "Info", "Primero debes generar un diagnóstico con la IA para ver su justificación.")
             return
         self.vista.dialogo_justificacion.actualizar_datos(self.modelo.justificacion)
         self.vista.dialogo_justificacion.exec()
-
-    def gestionar_pdfs(self):
-        self.vista.dialogo_pdfs.actualizar_datos(self.modelo.pdfs_locales)
-        self.vista.dialogo_pdfs.exec()
 
     def mostrar_fuentes_web(self):
         _, _, modo = self.vista.obtener_datos_interfaz()
@@ -136,6 +108,10 @@ class ControladorDiagnostico:
     # =================================================================
     # GESTIÓN DE PDFs
     # =================================================================
+    def gestionar_pdfs(self):
+        self.vista.dialogo_pdfs.actualizar_datos(self.modelo.pdfs_locales)
+        self.vista.dialogo_pdfs.exec()
+
     def anadir_pdf(self):
         rutas, _ = QFileDialog.getOpenFileNames(self.vista, "Seleccionar PDFs", "", "Archivos PDF (*.pdf)")
         for ruta in rutas:
@@ -146,7 +122,6 @@ class ControladorDiagnostico:
 
     def eliminar_pdf(self):
         filas_seleccionadas = set(item.row() for item in self.vista.dialogo_pdfs.tabla.selectedItems())
-        # Eliminar en orden inverso para no alterar los índices
         for fila in sorted(filas_seleccionadas, reverse=True):
             del self.modelo.pdfs_locales[fila]
         self.vista.dialogo_pdfs.actualizar_datos(self.modelo.pdfs_locales)
