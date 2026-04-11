@@ -48,11 +48,21 @@ class ControladorDiagnostico:
     def iniciar_diagnostico_ia(self):
         """Prepara la interfaz y lanza el hilo secundario."""
         sintomas, observables, modo = self.vista.obtener_datos_interfaz()
-        self.modelo.actualizar_entrada_usuario(sintomas, observables)
+        
+        # Pasamos también el 'modo' al modelo
+        self.modelo.actualizar_entrada_usuario(sintomas, observables, modo)
 
         if not sintomas:
             QMessageBox.warning(self.vista, "Aviso", "Por favor, selecciona al menos un síntoma antes de consultar a la IA.")
             return
+
+        # --- NUEVO: AVISO AL USUARIO SI NO HAY PDFs ---
+        if modo == "Local" and not self.modelo.pdfs_locales:
+            QMessageBox.information(
+                self.vista, 
+                "Diagnóstico sin PDFs", 
+                "No se han detectado PDFs aportados. El diagnóstico se realizará utilizando el conocimiento general de la IA sobre hardware y videojuegos."
+            )
 
         # 1. Avisamos visualmente y bloqueamos el botón para no duplicar peticiones
         self.vista.lbl_estado.setText("Estado: Consultando a la IA local (puede tardar varios minutos)...")
@@ -67,7 +77,7 @@ class ControladorDiagnostico:
     def finalizar_diagnostico_ia(self, exito, mensaje):
         """Esta función la llama el TrabajadorIA cuando termina su trabajo."""
         # Restaurar el estado visual de la ventana
-        self.vista.lbl_estado.setText("Estado: Listo para diagnosticar.")
+        self.vista.lbl_estado.setText("Estado: Motor IA (Ollama) conectado y listo.")
         self.vista.btn_diagnosticar.setEnabled(True)
         self.vista.btn_evaluar.setEnabled(True)
 

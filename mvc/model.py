@@ -46,9 +46,10 @@ class ModeloDiagnostico:
             print(f"Error: El archivo {self.config_path} no es un JSON válido.")
 
     # --- Métodos para actualizar el estado desde el Controlador ---
-    def actualizar_entrada_usuario(self, sintomas, observables):
+    def actualizar_entrada_usuario(self, sintomas, observables, modo="Local"):
         self.sintomas_seleccionados = sintomas
         self.observables_valores = observables
+        self.modo_conocimiento = modo
 
     def anadir_pdf(self, ruta, nombre, tamano):
         self.pdfs_locales.append({"ruta": ruta, "nombre": nombre, "tamano": tamano})
@@ -92,9 +93,17 @@ class ModeloDiagnostico:
         - Síntomas presentados: {texto_sintomas}
         - Observables medidos: 
         - {texto_observables}
-        
-        Por favor, analiza estos datos y devuelve un diagnóstico final, el nivel de confianza (Alto/Medio/Bajo) y una breve justificación de tu razonamiento.
         """
+
+        # --- NUEVO: CONDICIÓN DE CONTEXTO PARA LA IA ---
+        if self.modo_conocimiento == "Local" and not self.pdfs_locales:
+            prompt += "\n        Nota para la IA: El usuario no ha proporcionado manuales técnicos en PDF. Basa tu diagnóstico EXCLUSIVAMENTE en tu conocimiento general sobre hardware y videojuegos."
+        elif self.modo_conocimiento == "Local" and self.pdfs_locales:
+             prompt += f"\n        Nota para la IA: El usuario ha proporcionado {len(self.pdfs_locales)} documento(s) PDF. Prioriza la información de estos documentos para emitir tu diagnóstico."
+        elif self.modo_conocimiento == "Web":
+             prompt += "\n        Nota para la IA: El usuario ha activado el Modo Web. Ten en cuenta las últimas novedades, foros y guías de hardware de internet para enriquecer tu diagnóstico."
+
+        prompt += "\n\n        Por favor, analiza estos datos y devuelve un diagnóstico final, el nivel de confianza (Alto/Medio/Bajo) y una breve justificación de tu razonamiento."
         
         try:
             # Llamada al motor local de Ollama

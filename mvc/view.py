@@ -176,7 +176,7 @@ class VistaPrincipal(QMainWindow):
         header_layout.addWidget(logo_label)
         
         # Opcional: añadir un título decorativo junto al logo para que quede más integrado
-        title_decorativo = QLabel("¿Por donde empezamos?")
+        title_decorativo = QLabel("¿Por dónde empezamos?")
         title_decorativo.setStyleSheet("font-size: 20px; font-weight: bold; color: #3730A3; margin-left: 10px;")
         header_layout.addWidget(title_decorativo)
         
