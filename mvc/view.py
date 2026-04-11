@@ -38,7 +38,7 @@ class VentanaDiagnostico(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Diagnóstico Final (Generado por Ollama)") 
-        self.resize(400, 200)
+        self.resize(450, 200) # Lo he hecho un pelín más ancho para que quepan los dos botones
         layout = QVBoxLayout(self)
 
         self.lbl_diagnostico = QLabel("<b>Diagnóstico:</b> ")
@@ -48,14 +48,35 @@ class VentanaDiagnostico(QDialog):
         layout.addWidget(self.lbl_diagnostico)
         layout.addWidget(self.lbl_confianza)
 
+        # --- NUEVOS BOTONES DE ACCIÓN ---
+        btn_layout = QHBoxLayout()
+        
+        # Botón para ir directo a la justificación
+        self.btn_ver_justificacion = QPushButton("Leer Justificación Detallada")
+        self.btn_ver_justificacion.setStyleSheet("""
+            QPushButton {
+                background-color: #10B981; /* Color verde esmeralda para destacar */
+                color: white;
+            }
+            QPushButton:hover {
+                background-color: #059669;
+            }
+        """)
+        # Al hacer clic, cerramos esta ventanita pequeña (el controlador abrirá la grande)
+        self.btn_ver_justificacion.clicked.connect(self.accept) 
+        
         btn_cerrar = QPushButton("Cerrar")
         btn_cerrar.clicked.connect(self.accept)
-        layout.addWidget(btn_cerrar)
+        
+        btn_layout.addWidget(self.btn_ver_justificacion)
+        btn_layout.addWidget(btn_cerrar)
+        
+        layout.addLayout(btn_layout)
 
     def actualizar_datos(self, diagnostico, confianza):
         self.lbl_diagnostico.setText(f"<b>Diagnóstico:</b> {diagnostico}")
         self.lbl_confianza.setText(f"<b>Nivel de confianza:</b> {confianza}")
-
+        
 class VentanaJustificacion(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)

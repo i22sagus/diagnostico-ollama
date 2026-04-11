@@ -28,6 +28,7 @@ class ControladorDiagnostico:
         self.vista.btn_justificacion.clicked.connect(self.mostrar_justificacion)
         self.vista.btn_pdfs.clicked.connect(self.gestionar_pdfs)
         self.vista.btn_web_sources.clicked.connect(self.mostrar_fuentes_web)
+        self.vista.dialogo_diagnostico.btn_ver_justificacion.clicked.connect(self.mostrar_justificacion)
 
         self.vista.dialogo_pdfs.btn_anadir.clicked.connect(self.anadir_pdf)
         self.vista.dialogo_pdfs.btn_eliminar.clicked.connect(self.eliminar_pdf)
