@@ -74,9 +74,41 @@ def aplicar_estilo_moderno(app):
         min-height: 20px; /* Altura mínima para que no se vean aplastados */
     }
     
+    /* ======== ICONOS PERSONALIZADOS PARA QCOMBOBOX ======== */
     QComboBox::drop-down {
         border: none;
         width: 30px;
+    }
+    
+    QComboBox::down-arrow {
+        image: url(resources/downarrow.png);
+        width: 16px;
+        height: 16px;
+    }
+
+    /* ======== ICONOS PERSONALIZADOS PARA QSPINBOX ======== */
+    QSpinBox::up-button {
+        border: none;
+        width: 25px;
+        margin-top: 2px;
+    }
+
+    QSpinBox::up-arrow {
+        image: url(resources/uparrow.png);
+        width: 14px;
+        height: 14px;
+    }
+
+    QSpinBox::down-button {
+        border: none;
+        width: 25px;
+        margin-bottom: 2px;
+    }
+
+    QSpinBox::down-arrow {
+        image: url(resources/downarrow.png);
+        width: 14px;
+        height: 14px;
     }
 
     /* Checkboxes y RadioButtons */

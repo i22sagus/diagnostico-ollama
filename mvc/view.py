@@ -155,7 +155,8 @@ class VistaPrincipal(QMainWindow):
         self.dialogo_web = VentanaWeb(self)
 
     def initUI(self):
-        self.setWindowTitle(f"Sistema de Diagnóstico ISSBC - {self.modelo.dominio}")
+        # AQUÍ SE HA MODIFICADO EL TÍTULO
+        self.setWindowTitle("Herramienta de diagnóstico de rendimiento")
         self.setGeometry(100, 100, 750, 650)
         
         central_widget = QWidget()
