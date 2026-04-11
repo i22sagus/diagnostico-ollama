@@ -2,16 +2,15 @@ from PyQt6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
                              QCheckBox, QLabel, QComboBox, QSpinBox, 
                              QPushButton, QGroupBox, QRadioButton, QDialog, 
                              QTableWidget, QTableWidgetItem, QTextEdit, 
-                             QHeaderView, QFileDialog)
+                             QHeaderView, QFileDialog, QProgressBar)
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QPixmap # Importar QPixmap para manejar imágenes
+from PyQt6.QtGui import QPixmap
 
 # =====================================================================
 # VENTANAS SECUNDARIAS (QDialogs)
 # =====================================================================
 
 class VentanaHipotesis(QDialog):
-    """Ventana 2: Muestra la lista o ranking de hipótesis."""
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Hipótesis Posibles")
@@ -36,10 +35,9 @@ class VentanaHipotesis(QDialog):
             self.tabla.setItem(row, 2, QTableWidgetItem(str(hip.get("estado", ""))))
 
 class VentanaDiagnostico(QDialog):
-    """Ventana 3: Presenta el diagnóstico final y el nivel de confianza."""
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Diagnóstico Final (Generado por Ollama)") # Reflejo de IA
+        self.setWindowTitle("Diagnóstico Final (Generado por Ollama)") 
         self.resize(400, 200)
         layout = QVBoxLayout(self)
 
@@ -59,10 +57,9 @@ class VentanaDiagnostico(QDialog):
         self.lbl_confianza.setText(f"<b>Nivel de confianza:</b> {confianza}")
 
 class VentanaJustificacion(QDialog):
-    """Ventana 4: Explica el razonamiento detrás del diagnóstico."""
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Justificación de la IA (Ollama)") # Reflejo de IA
+        self.setWindowTitle("Justificación de la IA (Ollama)") 
         self.resize(600, 400)
         layout = QVBoxLayout(self)
 
@@ -78,7 +75,6 @@ class VentanaJustificacion(QDialog):
         self.texto_justificacion.setText(justificacion_texto)
 
 class VentanaPDFs(QDialog):
-    """Ventana 5: Gestión del conocimiento local aportado por el usuario."""
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Gestión de PDFs")
@@ -90,7 +86,6 @@ class VentanaPDFs(QDialog):
         self.tabla.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         layout.addWidget(self.tabla)
 
-        # Botones de gestión
         btn_layout = QHBoxLayout()
         self.btn_anadir = QPushButton("Añadir PDFs")
         self.btn_eliminar = QPushButton("Eliminar Seleccionados")
@@ -102,7 +97,6 @@ class VentanaPDFs(QDialog):
         layout.addLayout(btn_layout)
 
     def actualizar_datos(self, lista_pdfs):
-        """Muestra los metadatos básicos de los PDFs."""
         self.tabla.setRowCount(0)
         for row, pdf in enumerate(lista_pdfs):
             self.tabla.insertRow(row)
@@ -111,7 +105,6 @@ class VentanaPDFs(QDialog):
             self.tabla.setItem(row, 2, QTableWidgetItem(f"{pdf.get('tamano', 0)} bytes"))
 
 class VentanaWeb(QDialog):
-    """Ventana 6: Muestra las fuentes de internet consultadas."""
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Fuentes Web Utilizadas")
@@ -128,7 +121,6 @@ class VentanaWeb(QDialog):
         layout.addWidget(btn_cerrar)
 
     def actualizar_datos(self, lista_fuentes):
-        """Presenta las fuentes de forma ordenada."""
         self.tabla.setRowCount(0)
         for row, fuente in enumerate(lista_fuentes):
             self.tabla.insertRow(row)
@@ -142,13 +134,11 @@ class VentanaWeb(QDialog):
 # =====================================================================
 
 class VistaPrincipal(QMainWindow):
-    """Ventana 1: Entrada de síntomas y observables."""
     def __init__(self, modelo):
         super().__init__()
         self.modelo = modelo
         self.initUI()
 
-        # Instanciamos los diálogos secundarios
         self.dialogo_hipotesis = VentanaHipotesis(self)
         self.dialogo_diagnostico = VentanaDiagnostico(self)
         self.dialogo_justificacion = VentanaJustificacion(self)
@@ -163,24 +153,25 @@ class VistaPrincipal(QMainWindow):
         self.setCentralWidget(central_widget)
         main_layout = QVBoxLayout(central_widget)
 
-        # --- HEADER CON LOGO (NUEVO) ---
+        # --- HEADER CON LOGO ---
         header_layout = QHBoxLayout()
-        header_layout.setAlignment(Qt.AlignmentFlag.AlignCenter) # Centrar el header
+        header_layout.setAlignment(Qt.AlignmentFlag.AlignCenter) 
         
-        # Cargar y configurar el logo de Ollama
         logo_label = QLabel()
-        pixmap = QPixmap("resources/ollama-icon.png")
-        # Escalar a una altura decorativa de 50 píxeles, manteniendo la proporción y suavizado
-        scaled_pixmap = pixmap.scaledToHeight(50, Qt.TransformationMode.SmoothTransformation) 
-        logo_label.setPixmap(scaled_pixmap)
+        try:
+            pixmap = QPixmap("resources/ollama-icon.png")
+            scaled_pixmap = pixmap.scaledToHeight(50, Qt.TransformationMode.SmoothTransformation) 
+            logo_label.setPixmap(scaled_pixmap)
+        except:
+            pass # Si falla al cargar la imagen, simplemente no se muestra
+            
         header_layout.addWidget(logo_label)
         
-        # Opcional: añadir un título decorativo junto al logo para que quede más integrado
         title_decorativo = QLabel("¿Por dónde empezamos?")
         title_decorativo.setStyleSheet("font-size: 20px; font-weight: bold; color: #3730A3; margin-left: 10px;")
         header_layout.addWidget(title_decorativo)
         
-        main_layout.addLayout(header_layout) # Añadir el header al principio
+        main_layout.addLayout(header_layout)
 
         # --- 1. SECCIÓN DE SÍNTOMAS --- 
         sintomas_group = QGroupBox("Entrada de Síntomas")
@@ -236,10 +227,7 @@ class VistaPrincipal(QMainWindow):
         # --- 4. CONTROLES DE ACCIÓN --- 
         btn_layout = QHBoxLayout()
         self.btn_evaluar = QPushButton("Evaluar Hipótesis") 
-        
-        # Botón actualizado para reflejar el uso de la IA
         self.btn_diagnosticar = QPushButton("Diagnosticar con IA (Ollama)") 
-        
         self.btn_justificacion = QPushButton("Ver Justificación")
         self.btn_pdfs = QPushButton("Gestión de PDFs") 
         self.btn_web_sources = QPushButton("Fuentes Web")
@@ -252,15 +240,25 @@ class VistaPrincipal(QMainWindow):
         
         main_layout.addLayout(btn_layout)
 
-        # --- 5. BARRA DE ESTADO ---
-        # Refleja desde el inicio que el motor de IA está listo
+        # --- 5. BARRA DE ESTADO Y PROGRESO ---
+        status_layout = QVBoxLayout() # Usamos vertical para apilar el texto y la barra
+        
         self.lbl_estado = QLabel("Estado: Motor IA (Ollama) conectado y listo.")
         self.lbl_estado.setStyleSheet("color: gray; font-style: italic;")
         self.lbl_estado.setAlignment(Qt.AlignmentFlag.AlignRight)
-        main_layout.addWidget(self.lbl_estado)
+        
+        # Nueva barra de progreso (indeterminada)
+        self.barra_progreso = QProgressBar()
+        self.barra_progreso.setRange(0, 0) # Rango 0,0 la hace indeterminada (animación contínua)
+        self.barra_progreso.setTextVisible(False)
+        self.barra_progreso.setFixedHeight(12) # Fina y elegante
+        self.barra_progreso.setVisible(False) # Oculta por defecto
+        
+        status_layout.addWidget(self.lbl_estado)
+        status_layout.addWidget(self.barra_progreso)
+        main_layout.addLayout(status_layout)
 
     def obtener_datos_interfaz(self):
-        """Lee el estado actual de la interfaz para pasarlo al controlador."""
         sintomas_seleccionados = [sid for sid, cb in self.checkboxes_sintomas.items() if cb.isChecked()]
         
         observables = {}

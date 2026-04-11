@@ -1,16 +1,11 @@
 import os
-from PyQt6.QtWidgets import QFileDialog, QMessageBox
-from PyQt6.QtCore import QThread, pyqtSignal
+from PyQt6.QtWidgets import QFileDialog, QMessageBox, QApplication
+from PyQt6.QtCore import QThread, pyqtSignal, Qt
 
 # =================================================================
 # NUEVO: HILO SECUNDARIO PARA LA IA
 # =================================================================
 class TrabajadorIA(QThread):
-    """
-    Este es el 'ayudante' que se va al fondo a esperar a Ollama.
-    Al heredar de QThread, no bloquea la interfaz gráfica principal.
-    """
-    # Creamos una señal para avisar a la interfaz cuando terminemos
     terminado = pyqtSignal(bool, str)
 
     def __init__(self, modelo):
@@ -18,9 +13,7 @@ class TrabajadorIA(QThread):
         self.modelo = modelo
 
     def run(self):
-        # Esta función se ejecuta en un procesador paralelo
         exito, mensaje = self.modelo.ejecutar_diagnostico_ia()
-        # Avisamos al Hilo Principal enviando los resultados
         self.terminado.emit(exito, mensaje)
 
 
@@ -28,16 +21,14 @@ class ControladorDiagnostico:
     def __init__(self, modelo, vista):
         self.modelo = modelo
         self.vista = vista
-        self.trabajador_ia = None # Guardamos la referencia al hilo
+        self.trabajador_ia = None 
 
-        # Conectar botones de la vista principal a los métodos del controlador
         self.vista.btn_evaluar.clicked.connect(self.evaluar_hipotesis)
         self.vista.btn_diagnosticar.clicked.connect(self.iniciar_diagnostico_ia)
         self.vista.btn_justificacion.clicked.connect(self.mostrar_justificacion)
         self.vista.btn_pdfs.clicked.connect(self.gestionar_pdfs)
         self.vista.btn_web_sources.clicked.connect(self.mostrar_fuentes_web)
 
-        # Conectar botones de la ventana de gestión de PDFs
         self.vista.dialogo_pdfs.btn_anadir.clicked.connect(self.anadir_pdf)
         self.vista.dialogo_pdfs.btn_eliminar.clicked.connect(self.eliminar_pdf)
         self.vista.dialogo_pdfs.btn_vaciar.clicked.connect(self.vaciar_pdfs)
@@ -46,17 +37,13 @@ class ControladorDiagnostico:
     # INTEGRACIÓN CON OLLAMA (CONCURRENTE)
     # =================================================================
     def iniciar_diagnostico_ia(self):
-        """Prepara la interfaz y lanza el hilo secundario."""
         sintomas, observables, modo = self.vista.obtener_datos_interfaz()
-        
-        # Pasamos también el 'modo' al modelo
         self.modelo.actualizar_entrada_usuario(sintomas, observables, modo)
 
         if not sintomas:
             QMessageBox.warning(self.vista, "Aviso", "Por favor, selecciona al menos un síntoma antes de consultar a la IA.")
             return
 
-        # --- NUEVO: AVISO AL USUARIO SI NO HAY PDFs ---
         if modo == "Local" and not self.modelo.pdfs_locales:
             QMessageBox.information(
                 self.vista, 
@@ -64,24 +51,31 @@ class ControladorDiagnostico:
                 "No se han detectado PDFs aportados. El diagnóstico se realizará utilizando el conocimiento general de la IA sobre hardware y videojuegos."
             )
 
-        # 1. Avisamos visualmente y bloqueamos el botón para no duplicar peticiones
-        self.vista.lbl_estado.setText("Estado: Consultando a la IA local (puede tardar varios minutos)...")
+        # --- NUEVO FEEDBACK VISUAL ---
+        self.vista.lbl_estado.setText("Estado: Analizando datos con Ollama. Por favor, espera...")
         self.vista.btn_diagnosticar.setEnabled(False)
         self.vista.btn_evaluar.setEnabled(False)
+        
+        # 1. Mostrar la barra de progreso animada
+        self.vista.barra_progreso.setVisible(True)
+        # 2. Cambiar el cursor del ratón a "Cargando"
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
 
-        # 2. Creamos el trabajador, lo conectamos a la función final y lo arrancamos
         self.trabajador_ia = TrabajadorIA(self.modelo)
         self.trabajador_ia.terminado.connect(self.finalizar_diagnostico_ia)
         self.trabajador_ia.start()
 
     def finalizar_diagnostico_ia(self, exito, mensaje):
-        """Esta función la llama el TrabajadorIA cuando termina su trabajo."""
-        # Restaurar el estado visual de la ventana
+        # --- RESTAURAR FEEDBACK VISUAL ---
         self.vista.lbl_estado.setText("Estado: Motor IA (Ollama) conectado y listo.")
         self.vista.btn_diagnosticar.setEnabled(True)
         self.vista.btn_evaluar.setEnabled(True)
+        
+        # 1. Ocultar la barra de progreso
+        self.vista.barra_progreso.setVisible(False)
+        # 2. Restaurar el cursor normal del ratón
+        QApplication.restoreOverrideCursor()
 
-        # Mostrar resultados
         if exito:
             self.vista.dialogo_diagnostico.actualizar_datos(self.modelo.diagnostico_final, self.modelo.confianza_diagnostico)
             self.vista.dialogo_diagnostico.exec()
@@ -115,9 +109,6 @@ class ControladorDiagnostico:
         self.vista.dialogo_web.actualizar_datos(self.modelo.fuentes_web)
         self.vista.dialogo_web.exec()
 
-    # =================================================================
-    # GESTIÓN DE PDFs
-    # =================================================================
     def gestionar_pdfs(self):
         self.vista.dialogo_pdfs.actualizar_datos(self.modelo.pdfs_locales)
         self.vista.dialogo_pdfs.exec()

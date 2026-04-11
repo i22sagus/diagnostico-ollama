@@ -24,16 +24,13 @@ def aplicar_estilo_moderno(app):
         background-color: #FFFFFF;
         border-radius: 16px; 
         border: 1px solid #D1D5DB;
-        /* El margin-top es vital para dejar espacio real al título y que no se corte */
         margin-top: 28px; 
-        /* Padding interno para separar el contenido de los bordes */
         padding-top: 15px; 
         padding-bottom: 15px;
         padding-left: 10px;
         padding-right: 10px;
     }
     
-    /* Títulos de las tarjetas (Píldoras flotantes) */
     QGroupBox::title {
         subcontrol-origin: margin;
         subcontrol-position: top left;
@@ -42,15 +39,15 @@ def aplicar_estilo_moderno(app):
         color: #3730A3;
         font-weight: bold;
         border-radius: 14px;
-        left: 16px; /* Despegado del borde izquierdo */
-        top: 0px;   /* Alineado en el tope del margen reservado */
+        left: 16px; 
+        top: 0px;   
     }
 
     /* Botones de acción principales */
     QPushButton {
         background-color: #4F46E5; 
         color: #FFFFFF;
-        border-radius: 18px; /* Efecto píldora */
+        border-radius: 18px; 
         padding: 10px 20px;
         font-weight: bold;
         border: none;
@@ -63,6 +60,11 @@ def aplicar_estilo_moderno(app):
     QPushButton:pressed {
         background-color: #312E81; 
     }
+    
+    QPushButton:disabled {
+        background-color: #9CA3AF;
+        color: #E5E7EB;
+    }
 
     /* Entradas de texto, ComboBox y SpinBox */
     QComboBox, QSpinBox, QTextEdit {
@@ -71,10 +73,9 @@ def aplicar_estilo_moderno(app):
         border-radius: 10px; 
         padding: 8px 12px;
         color: #111827;
-        min-height: 20px; /* Altura mínima para que no se vean aplastados */
+        min-height: 20px; 
     }
     
-    /* ======== ICONOS PERSONALIZADOS PARA QCOMBOBOX ======== */
     QComboBox::drop-down {
         border: none;
         width: 30px;
@@ -86,7 +87,6 @@ def aplicar_estilo_moderno(app):
         height: 16px;
     }
 
-    /* ======== ICONOS PERSONALIZADOS PARA QSPINBOX ======== */
     QSpinBox::up-button {
         border: none;
         width: 25px;
@@ -120,7 +120,7 @@ def aplicar_estilo_moderno(app):
     QCheckBox::indicator, QRadioButton::indicator {
         width: 22px;
         height: 22px;
-        border-radius: 11px; /* Círculos perfectos */
+        border-radius: 11px; 
         border: 2px solid #9CA3AF;
         background-color: #FFFFFF;
     }
@@ -146,27 +146,30 @@ def aplicar_estilo_moderno(app):
         font-weight: bold;
         color: #374151;
     }
+
+    /* ======== NUEVO: BARRA DE PROGRESO ======== */
+    QProgressBar {
+        border: 1px solid #D1D5DB;
+        border-radius: 6px;
+        background-color: #E5E7EB;
+        text-align: center;
+    }
+    QProgressBar::chunk {
+        background-color: #4F46E5;
+        border-radius: 5px;
+    }
     """
     app.setStyleSheet(estilo)
 
 def main():
     app = QApplication(sys.argv)
     
-    # Aplicar el estilo visual corregido
     aplicar_estilo_moderno(app)
-    
-    # 1. Instanciar el Modelo (cargará el JSON automáticamente)
     modelo = ModeloDiagnostico("config_dominio.json")
-    
-    # 2. Instanciar la Vista pasándole el modelo para que se construya
     vista = VistaPrincipal(modelo)
-    
-    # 3. Instanciar el Controlador para conectar Vista y Modelo
     controlador = ControladorDiagnostico(modelo, vista)
     
-    # 4. Mostrar la ventana principal
     vista.show()
-    
     sys.exit(app.exec())
 
 if __name__ == '__main__':
