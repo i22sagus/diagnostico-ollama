@@ -38,7 +38,7 @@ class VentanaDiagnostico(QDialog):
     """Ventana 3: Presenta el diagnóstico final y el nivel de confianza."""
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Diagnóstico Final")
+        self.setWindowTitle("Diagnóstico Final (Generado por Ollama)") # Reflejo de IA
         self.resize(400, 200)
         layout = QVBoxLayout(self)
 
@@ -61,7 +61,7 @@ class VentanaJustificacion(QDialog):
     """Ventana 4: Explica el razonamiento detrás del diagnóstico."""
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Justificación del Diagnóstico")
+        self.setWindowTitle("Justificación de la IA (Ollama)") # Reflejo de IA
         self.resize(600, 400)
         layout = QVBoxLayout(self)
 
@@ -155,7 +155,6 @@ class VistaPrincipal(QMainWindow):
         self.dialogo_web = VentanaWeb(self)
 
     def initUI(self):
-        # AQUÍ SE HA MODIFICADO EL TÍTULO
         self.setWindowTitle("Herramienta de diagnóstico de rendimiento")
         self.setGeometry(100, 100, 750, 650)
         
@@ -217,7 +216,10 @@ class VistaPrincipal(QMainWindow):
         # --- 4. CONTROLES DE ACCIÓN --- 
         btn_layout = QHBoxLayout()
         self.btn_evaluar = QPushButton("Evaluar Hipótesis") 
-        self.btn_diagnosticar = QPushButton("Diagnosticar") 
+        
+        # Botón actualizado para reflejar el uso de la IA
+        self.btn_diagnosticar = QPushButton("Diagnosticar con IA (Ollama)") 
+        
         self.btn_justificacion = QPushButton("Ver Justificación")
         self.btn_pdfs = QPushButton("Gestión de PDFs") 
         self.btn_web_sources = QPushButton("Fuentes Web")
@@ -230,8 +232,9 @@ class VistaPrincipal(QMainWindow):
         
         main_layout.addLayout(btn_layout)
 
-        # --- 5. BARRA DE ESTADO (NUEVA INCORPORACIÓN PARA LA IA) ---
-        self.lbl_estado = QLabel("Estado: Listo para diagnosticar.")
+        # --- 5. BARRA DE ESTADO ---
+        # Refleja desde el inicio que el motor de IA está listo
+        self.lbl_estado = QLabel("Estado: Motor IA (Ollama) conectado y listo.")
         self.lbl_estado.setStyleSheet("color: gray; font-style: italic;")
         self.lbl_estado.setAlignment(Qt.AlignmentFlag.AlignRight)
         main_layout.addWidget(self.lbl_estado)
