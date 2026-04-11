@@ -4,6 +4,7 @@ from PyQt6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
                              QTableWidget, QTableWidgetItem, QTextEdit, 
                              QHeaderView, QFileDialog)
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QPixmap # Importar QPixmap para manejar imágenes
 
 # =====================================================================
 # VENTANAS SECUNDARIAS (QDialogs)
@@ -161,6 +162,25 @@ class VistaPrincipal(QMainWindow):
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
         main_layout = QVBoxLayout(central_widget)
+
+        # --- HEADER CON LOGO (NUEVO) ---
+        header_layout = QHBoxLayout()
+        header_layout.setAlignment(Qt.AlignmentFlag.AlignCenter) # Centrar el header
+        
+        # Cargar y configurar el logo de Ollama
+        logo_label = QLabel()
+        pixmap = QPixmap("resources/ollama-icon.png")
+        # Escalar a una altura decorativa de 50 píxeles, manteniendo la proporción y suavizado
+        scaled_pixmap = pixmap.scaledToHeight(50, Qt.TransformationMode.SmoothTransformation) 
+        logo_label.setPixmap(scaled_pixmap)
+        header_layout.addWidget(logo_label)
+        
+        # Opcional: añadir un título decorativo junto al logo para que quede más integrado
+        title_decorativo = QLabel("¿Por donde empezamos?")
+        title_decorativo.setStyleSheet("font-size: 20px; font-weight: bold; color: #3730A3; margin-left: 10px;")
+        header_layout.addWidget(title_decorativo)
+        
+        main_layout.addLayout(header_layout) # Añadir el header al principio
 
         # --- 1. SECCIÓN DE SÍNTOMAS --- 
         sintomas_group = QGroupBox("Entrada de Síntomas")
