@@ -207,5 +207,5 @@ A continuación se resumen dos escenarios de prueba verificados con el sistema:
 Este proyecto ha sido realizado conjuntamente por:
 
 - **Sergio Sampedro Guerrero** ([@i22sagus](https://github.com/i22sagus))
-- **José Trujillo Medina**
-- **Jorge González Vidal**
+- **José Trujillo Medina** ([@trujmedj](https://github.com/trujmedj))
+- **Jorge González Vidal** ([@i82govij](https://github.com/i82govij))
